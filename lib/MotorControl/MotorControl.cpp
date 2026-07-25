@@ -1,18 +1,19 @@
 #include <SimpleFOC.h>
 #include "Config.h"
 #include "MotorControl.h"
+#include "DRV8323.h"
 
 BLDCMotor motor(MOTOR_POLE_PAIRS);
 BLDCDriver6PWM driver = BLDCDriver6PWM( 
   PA8, PB13,   // INHA, INLA  (TIM1_CH1, CH1N)
   PA9, PB14,   // INHB, INLB  (TIM1_CH2, CH2N)
-  PA10, PB15  // INHC, INLC  (TIM1_CH3, CH3N)
-  //ENABLE_Pin is tied high(i think?)
+  PA10, PB15,  // INHC, INLC  (TIM1_CH3, CH3N)
+  DRV_EN//ENABLE_Pin is tied high(i think?)
 );
 
 InlineCurrentSense current_sense = InlineCurrentSense(
-  0.002, //shunt resistance(2m ohm)
-  20.0, // amp gain(V/V),matches DRV SPI CSA_GAIN setting
+  SHUNT_RESISTANCE, //shunt resistance(2m ohm)
+  CSA_GAIN, // amp gain(V/V),matches DRV SPI CSA_GAIN setting
   PA5, PA6, PA7 // stm ADC pins
 );
 
@@ -28,6 +29,9 @@ bool motorControl_init()
     sensor.init();
     motor.linkSensor(&sensor);
 
+    DRV8323 drv;
+    drv.begin(DRV8323_CS);
+    drv.configure(DRV8323::GAIN_40VV);
     //init driver
     driver.voltage_power_supply = VOLTAGE_POWER_SUPPLY;
     if(!driver.init())
@@ -39,6 +43,7 @@ bool motorControl_init()
     {
         Serial.println("Driver init success");
     }
+    
     motor.linkDriver(&driver);
 
     //set control mode to torque

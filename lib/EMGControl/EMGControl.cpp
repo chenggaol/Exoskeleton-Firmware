@@ -14,7 +14,8 @@ static unsigned long last_update_us = 0;
 
 static float readVolts(int pin)
 {
-    return analogRead(pin) * (ADC_VREF / 4095.0f);
+    return analogRead(pin) * (ADC_VREF / 4095.0f); 
+    //eg with ref voltage at 3.3v, would return 2048 for 1.65V(3.3/4095=1.65/2048)
 }
 
 // averages the resting signal on a channel to find its noise-floor offset
@@ -36,6 +37,7 @@ void emgControl_init()
     baseline_agonist = calibrateBaseline(ADC1_IN1);
     baseline_antagonist = calibrateBaseline(ADC1_IN2);
     last_update_us = micros();
+    analogReadResolution(12);
 }
 
 void emgControl_update()
@@ -45,9 +47,11 @@ void emgControl_update()
     last_update_us = now_us;
 
     // rectify against resting baseline, then smooth into an activation envelope
+    //agonist = bicep, antagonist = tricep
     float raw_agonist = fabsf(readVolts(ADC1_IN1) - baseline_agonist);
     float raw_antagonist = fabsf(readVolts(ADC1_IN2) - baseline_antagonist);
 
+    //software low pass filters
     float env_agonist = lpf_agonist(raw_agonist);
     float env_antagonist = lpf_antagonist(raw_antagonist);
 

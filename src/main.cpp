@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include "EMGControl.h"
 #include "MotorControl.h"
+#include "ESPComms.h"
 // put function declarations here:
 int myFunction(int, int);
 
@@ -16,13 +17,19 @@ void setup() {
   emgControl_init();
   Serial.println("Done calibration! You can move and jerk off if you want!!!");
 
+  //init uart comm(with esp)
+  espComms_init();
   //if setup returns false, restart? or just shutdown or smth
 }
 
 //motor control loop
 void loop() {
+  //receives intent state from esp32
+  espComms_update();
+  bool allow = espComms_isConnected() && espComms_getState();
   //emg sensor to get desired Iq
   emgControl_update();
+
   iq_target = emgControl_getTargetCurrent();
 
   //foc loop
